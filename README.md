@@ -1,10 +1,32 @@
-# Eco Tech — Platform Pemilahan Sampah Pintar & Daur Ulang Berbasis Poin
+# Velora EcoTech SmartWaste
 
 **Eco Tech** adalah platform manajemen daur ulang sampah pintar berbasis web yang memanfaatkan **Vision AI** untuk memverifikasi dan mengklasifikasikan sampah secara real-time. Masyarakat dapat menyetor sampah terpilah untuk memperoleh poin reward yang dapat ditukarkan dengan hadiah menarik, melaporkan pengaduan lingkungan, serta bersaing di papan peringkat individu dan kewilayahan.
 
 Dikembangkan dan dikemas secara komersial oleh **Velora ID** (*Your Digital Solution Partner*).
 
 ---
+
+## Preview aplikasi dan stack
+
+Tampilan `/login` diambil dari aplikasi lokal pada 13 Desember 2026, tanpa login atau data operasional. Integrasi eksternal dan alur setelah login belum diuji pada preview ini.
+
+![Preview Velora EcoTech SmartWaste](docs/assets/ui-preview.png)
+
+### Stack diagram
+
+![Stack Velora EcoTech SmartWaste](docs/assets/stack-diagram.png)
+
+Diagram menunjukkan dependensi yang dideklarasikan di `package.json`. Garis putus-putus menunjukkan hubungan dependensi, bukan bukti panggilan runtime atau deployment.
+
+| Komponen | Versi/rentang pada manifest |
+|---|---|
+| React | `^19.0.0` |
+| Next.js | `^15.1.4` |
+| Drizzle ORM | `^0.45.2` |
+| Tailwind CSS | `^3.4.17` |
+| TypeScript | `^5.7.2` |
+
+Lihat [hasil verifikasi preview](docs/VERIFICATION.md) dan [sumber aset diagram](docs/ASSET-SOURCES.md). Folder paket ini bernama `Velora-EcoTech-SmartWaste`; nama remote GitHub pada panduan clone mengikuti repositori asal.
 
 ## Fitur Utama
 
@@ -129,7 +151,7 @@ Produk ini didistribusikan di bawah lisensi komersial Velora ID. Lihat [COMMERCI
 
 ## Dukungan & Kontak Velora ID
 
-- **Brand:** Velora ID — *Your Digital Solution Partner*
+- **Brand:** Velora ID - *Your Digital Solution Partner*
 - **Website:** [https://ve-lora.my.id](https://ve-lora.my.id)
 - **GitHub:** [velora-1d](https://github.com/velora-1d)
 - **WhatsApp:** 085117776596

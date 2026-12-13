@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Jakarta",
+  "product": "Velora-EcoTech-SmartWaste",
+  "scope": "unauthenticated local preview only",
+  "http": {
+    "route": "/login",
+    "status": 200
+  },
+  "page_errors": [],
+  "assets": {
+    "ui-preview.png": {
+      "width": 1440,
+      "height": 1000,
+      "sha256": "a2dc4841fc6551110efeda6e3ed8e72763b2ab470f26288a509ee5d8191e35ea"
+    },
+    "stack-diagram.png": {
+      "width": 2000,
+      "height": 1080,
+      "sha256": "af34904a39a157299b6066aa40b5c01284cc5373c397e56edb0b36152c63c27b"
+    }
+  },
+  "checks": [],
+  "source_commit": "33f81987f2b3ebd75b86600e0fa5283ea1f0eeac"
+}
