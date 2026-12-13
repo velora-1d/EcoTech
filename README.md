@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/velora-logo.jpg" alt="Velora ID" width="180" />
+</p>
+
 # Velora EcoTech SmartWaste
 
 **Eco Tech** adalah platform manajemen daur ulang sampah pintar berbasis web yang memanfaatkan **Vision AI** untuk memverifikasi dan mengklasifikasikan sampah secara real-time. Masyarakat dapat menyetor sampah terpilah untuk memperoleh poin reward yang dapat ditukarkan dengan hadiah menarik, melaporkan pengaduan lingkungan, serta bersaing di papan peringkat individu dan kewilayahan.
