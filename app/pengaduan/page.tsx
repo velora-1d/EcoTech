@@ -7,8 +7,8 @@ import ComplaintsClient from "./complaints-client";
 
 export default async function ComplaintsPage() {
   const session = await getSession();
-  if (!session) {
-    redirect("/login?error=Anda+harus+masuk+terlebih+dahulu+untuk+mengakses+menu+pengaduan.");
+  if (!session || session.userId === "env-admin") {
+    redirect("/login?error=Anda+harus+masuk+dengan+akun+pengguna+untuk+mengakses+menu+pengaduan.");
   }
 
   if (!db) {

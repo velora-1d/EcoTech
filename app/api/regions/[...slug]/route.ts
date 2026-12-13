@@ -15,17 +15,22 @@ export async function GET(
   }
 
   const path = kind === "provinces" ? "provinces.json" : `${kind}/${id}.json`;
-  const response = await fetch(`${EMSIFA_BASE}/${path}`, {
-    next: { revalidate: 60 * 60 * 24 * 30 },
-  });
+  try {
+    const response = await fetch(`${EMSIFA_BASE}/${path}`, {
+      next: { revalidate: 60 * 60 * 24 * 30 },
+      signal: AbortSignal.timeout(10000),
+    });
 
-  if (!response.ok) {
-    return NextResponse.json({ error: "Gagal memuat wilayah." }, { status: 502 });
+    if (!response.ok) {
+      return NextResponse.json({ error: "Gagal memuat wilayah." }, { status: 502 });
+    }
+
+    return NextResponse.json(await response.json(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=2592000, stale-while-revalidate=86400",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "Layanan data wilayah sedang tidak tersedia." }, { status: 502 });
   }
-
-  return NextResponse.json(await response.json(), {
-    headers: {
-      "Cache-Control": "public, s-maxage=2592000, stale-while-revalidate=86400",
-    },
-  });
 }

@@ -1,5 +1,14 @@
 import { S3Client } from "@aws-sdk/client-s3";
 
+export function isS3Configured(): boolean {
+  return Boolean(
+    process.env.R2_BUCKET_NAME &&
+      process.env.R2_ENDPOINT &&
+      process.env.R2_ACCESS_KEY_ID &&
+      process.env.R2_SECRET_ACCESS_KEY
+  );
+}
+
 export const s3 = new S3Client({
   region: process.env.R2_REGION || "auto",
   endpoint: process.env.R2_ENDPOINT,

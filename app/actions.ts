@@ -1,16 +1,43 @@
 "use server";
 
+import crypto from "crypto";
 import { eq, sql, desc, count, and } from "drizzle-orm";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { db } from "@/db";
 import { disposals, redemptions, rewards, users, trashGuides, complaints } from "@/db/schema";
 import { getPointsPerItem } from "@/lib/trash";
 import { disposalSchema } from "@/lib/validations/disposal";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession, getSession } from "@/lib/session";
-import { uploadFileToS3 } from "@/lib/upload";
+import { uploadFileToS3, validateAndDecodeBase64Image } from "@/lib/upload";
 import { SEED_GUIDES, SEED_REWARDS } from "@/lib/seed-data";
+
+const uuidSchema = z.string().uuid();
+const complaintStatusSchema = z.enum(["pending", "investigating", "resolved", "rejected"]);
+const aiAnalysisSchema = z.object({
+  isValidTrash: z.boolean(),
+  categoryKey: z.string().optional().default(""),
+  detectedObjectName: z.string().max(120).optional().default(""),
+  confidence: z.number().min(0).max(1).optional().default(0),
+  reason: z.string().max(500).optional().default("")
+});
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function isValidEnvAdmin(email: string, password: string): boolean {
+  const envAdminPass = process.env.ADMIN_PASSWORD?.trim();
+  if (!envAdminPass) return false;
+
+  const envAdminEmail = (process.env.ADMIN_EMAIL || "admin@ecotech.id").trim().toLowerCase();
+  const emailMatches = email === "admin" || email === envAdminEmail || email === "admin@ecotech.id";
+  return emailMatches && timingSafeStringEqual(password, envAdminPass);
+}
 
 // ============================================================
 // SEED DATA Awal (Rewards & Panduan Sampah)
@@ -92,9 +119,7 @@ export async function login(formData: FormData) {
   const password = String(formData.get("password") ?? "");
 
   // Jika admin mencoba login di pintu user biasa, tolak & arahkan ke portal admin
-  const envAdminEmail = (process.env.ADMIN_EMAIL || "admin@ecotech.id").toLowerCase();
-  const envAdminPass = process.env.ADMIN_PASSWORD || "admin123";
-  if ((email === "admin" || email === envAdminEmail || email === "admin@ecotech.id") && password === envAdminPass) {
+  if (isValidEnvAdmin(email, password)) {
     redirect("/admin/login?error=Harap+masuk+melalui+portal+khusus+admin.");
   }
 
@@ -130,11 +155,10 @@ export async function adminLogin(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
-  // 1. Periksa bypass admin via env (mendukung username admin atau admin@ecotech.id)
-  const envAdminEmail = (process.env.ADMIN_EMAIL || "admin@ecotech.id").toLowerCase();
-  const envAdminPass = process.env.ADMIN_PASSWORD || "admin123";
-  if ((email === "admin" || email === envAdminEmail || email === "admin@ecotech.id") && password === envAdminPass) {
-    await createSession({ userId: "env-admin", email: "admin@ecotech.id", name: "Admin", role: "admin" });
+  // 1. Periksa bypass admin via env (hanya aktif jika ADMIN_PASSWORD dikonfigurasi)
+  if (isValidEnvAdmin(email, password)) {
+    const envAdminEmail = (process.env.ADMIN_EMAIL || "admin@ecotech.id").trim().toLowerCase();
+    await createSession({ userId: "env-admin", email: envAdminEmail, name: "Admin", role: "admin" });
     redirect("/admin");
   }
 
@@ -246,17 +270,28 @@ export async function analyzeTrashImage(base64Image: string) {
     return { ok: false, error: "Anda harus masuk terlebih dahulu." };
   }
 
+  let validatedImage: ReturnType<typeof validateAndDecodeBase64Image>;
+  try {
+    validatedImage = validateAndDecodeBase64Image(base64Image, 4 * 1024 * 1024);
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : "Gambar tidak valid." };
+  }
+
   const apiKeyRaw = process.env.AI_API_KEY || "";
   const apiKey = apiKeyRaw.replace(/^["']|["']$/g, "").trim();
   
   const apiBaseRaw = process.env.AI_API_BASE || "https://api.openai.com/v1";
-  const apiBase = apiBaseRaw.replace(/^["']|["']$/g, "").trim();
+  const apiBase = apiBaseRaw.replace(/^["']|["']$/g, "").trim().replace(/\/+$/, "");
   
-  const modelNameRaw = process.env.AI_MODEL || "ag/gemini-3.8-flash";
+  const modelNameRaw = process.env.AI_MODEL || "gpt-4o-mini";
   const modelName = modelNameRaw.replace(/^["']|["']$/g, "").trim();
 
-  if (!apiKey || apiKey === "isi_api_key_anda_di_sini" || apiKey === "") {
+  if (!apiKey || apiKey === "isi_api_key_anda_di_sini") {
     return { ok: false, error: "API Key AI belum dikonfigurasi di server." };
+  }
+
+  if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(apiBase)) {
+    return { ok: false, error: "Konfigurasi endpoint AI tidak valid." };
   }
 
   if (!db) {
@@ -320,7 +355,7 @@ Selalu kembalikan respon dalam format JSON objek terstruktur.`
               {
                 type: "image_url",
                 image_url: {
-                  url: `data:image/jpeg;base64,${base64Image}`
+                  url: `data:${validatedImage.contentType};base64,${validatedImage.buffer.toString("base64")}`
                 }
               }
             ]
@@ -328,12 +363,13 @@ Selalu kembalikan respon dalam format JSON objek terstruktur.`
         ],
         response_format: { type: "json_object" },
         stream: false
-      })
+      }),
+      signal: AbortSignal.timeout(30000)
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      return { ok: false, error: `API Error: ${response.status} ${response.statusText} (${errText})` };
+      console.error(`AI Vision API error: ${response.status} ${response.statusText}`);
+      return { ok: false, error: `Layanan AI gagal merespons (HTTP ${response.status}). Silakan coba lagi.` };
     }
 
     const rawText = await response.text();
@@ -371,24 +407,36 @@ Selalu kembalikan respon dalam format JSON objek terstruktur.`
       .replace(/\s*```$/i, "")
       .trim();
 
-    // 3. Robust JSON parse: ambil substring JSON {...} pertama yang valid
+    // 3. Robust JSON parse + validasi skema Zod
+    let rawParsed: unknown;
     try {
-      const parsed = JSON.parse(cleanedText);
-      return { ok: true, data: parsed };
+      rawParsed = JSON.parse(cleanedText);
     } catch {
       const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try {
-          const parsed = JSON.parse(jsonMatch[0]);
-          return { ok: true, data: parsed };
-        } catch (err: any) {
-          return { ok: false, error: `Format JSON AI tidak valid: ${err.message}` };
-        }
+      if (!jsonMatch) {
+        return { ok: false, error: "Gagal mengurai respon AI." };
       }
-      return { ok: false, error: `Gagal mengurai respon AI: ${cleanedText.slice(0, 150)}` };
+      try {
+        rawParsed = JSON.parse(jsonMatch[0]);
+      } catch {
+        return { ok: false, error: "Format JSON AI tidak valid." };
+      }
     }
-  } catch (error: any) {
-    return { ok: false, error: `Kesalahan saat memproses analisis AI: ${error.message || error}` };
+
+    const validatedResult = aiAnalysisSchema.safeParse(rawParsed);
+    if (!validatedResult.success) {
+      return { ok: false, error: "Struktur respon AI tidak sesuai." };
+    }
+
+    const parsedData = validatedResult.data;
+    if (parsedData.isValidTrash && !availableCategories.includes(parsedData.categoryKey)) {
+      return { ok: false, error: "Kategori yang dikembalikan AI tidak terdaftar di database." };
+    }
+
+    return { ok: true, data: parsedData };
+  } catch (error: unknown) {
+    console.error("AI Vision processing error:", error);
+    return { ok: false, error: "Terjadi kesalahan saat memproses analisis AI." };
   }
 }
 
@@ -444,46 +492,81 @@ export async function createDisposalDirect(categoryKey: string, itemCount: numbe
 export async function redeemReward(rewardId: string) {
   const session = await getSession();
   if (!session || !isRealUser(session.userId)) redirect("/login");
+  if (!uuidSchema.safeParse(rewardId).success) redirect("/rewards?error=Reward+tidak+valid.");
 
   if (!db) redirect("/rewards?error=Database+belum+tersambung.");
 
-  // Validasi user aktif
-  const [currentUser] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
-  if (!currentUser) redirect("/login");
-  if (currentUser.isBlocked) redirect("/login?error=Akun+Anda+diblokir.");
-
-  // Query reward & validasi stok
-  const [reward] = await db.select().from(rewards).where(eq(rewards.id, rewardId)).limit(1);
-  if (!reward) redirect("/rewards?error=Reward+tidak+ditemukan.");
-  if (reward.stock <= 0) redirect("/rewards?error=Stok+hadiah+habis.");
-
-  // Validasi poin
-  if (currentUser.points < reward.cost) {
-    redirect(`/rewards?error=Poin+tidak+cukup.+Butuh+${reward.cost}%2C+kamu+punya+${currentUser.points}.`);
-  }
-
-  // Generate kode voucher unik (ECO-XXXXXX)
-  const uniqueSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const uniqueSuffix = crypto.randomBytes(4).toString("hex").toUpperCase();
   const voucherCode = `ECO-${uniqueSuffix}`;
 
-  // Transaksi database: Kurangi poin user, kurangi stok reward, simpan redemption
-  await db.transaction(async (tx) => {
-    await tx.update(users)
-      .set({ points: sql`${users.points} - ${reward.cost}` })
-      .where(eq(users.id, session.userId));
+  try {
+    await db.transaction(async (tx) => {
+      const [reward] = await tx.select().from(rewards).where(eq(rewards.id, rewardId)).limit(1);
+      if (!reward) {
+        throw new Error("REWARD_NOT_FOUND");
+      }
+      if (reward.cost <= 0) {
+        throw new Error("REWARD_INVALID");
+      }
+      if (reward.validUntil && reward.validUntil < new Date()) {
+        throw new Error("REWARD_EXPIRED");
+      }
 
-    await tx.update(rewards)
-      .set({ stock: sql`${rewards.stock} - 1` })
-      .where(eq(rewards.id, rewardId));
+      const [updatedReward] = await tx
+        .update(rewards)
+        .set({ stock: sql`${rewards.stock} - 1`, updatedAt: new Date() })
+        .where(and(eq(rewards.id, rewardId), sql`${rewards.stock} > 0`))
+        .returning({ id: rewards.id });
 
-    await tx.insert(redemptions).values({
-      userId: session.userId,
-      rewardId: reward.id,
-      pointsSpent: reward.cost,
-      code: voucherCode,
-      status: "pending"
+      if (!updatedReward) {
+        throw new Error("OUT_OF_STOCK");
+      }
+
+      const [updatedUser] = await tx
+        .update(users)
+        .set({ points: sql`${users.points} - ${reward.cost}`, updatedAt: new Date() })
+        .where(
+          and(
+            eq(users.id, session.userId),
+            eq(users.isBlocked, false),
+            sql`${users.points} >= ${reward.cost}`
+          )
+        )
+        .returning({ id: users.id });
+
+      if (!updatedUser) {
+        const [existingUser] = await tx
+          .select({ isBlocked: users.isBlocked, points: users.points })
+          .from(users)
+          .where(eq(users.id, session.userId))
+          .limit(1);
+
+        if (!existingUser) throw new Error("USER_NOT_FOUND");
+        if (existingUser.isBlocked) throw new Error("USER_BLOCKED");
+        throw new Error(`INSUFFICIENT_POINTS:${reward.cost}:${existingUser.points}`);
+      }
+
+      await tx.insert(redemptions).values({
+        userId: session.userId,
+        rewardId: reward.id,
+        pointsSpent: reward.cost,
+        code: voucherCode,
+        status: "pending"
+      });
     });
-  });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg === "USER_NOT_FOUND") redirect("/login");
+    if (msg === "USER_BLOCKED") redirect("/login?error=Akun+Anda+diblokir.");
+    if (msg === "REWARD_NOT_FOUND" || msg === "REWARD_INVALID") redirect("/rewards?error=Reward+tidak+ditemukan.");
+    if (msg === "REWARD_EXPIRED") redirect("/rewards?error=Masa+berlaku+reward+sudah+habis.");
+    if (msg === "OUT_OF_STOCK") redirect("/rewards?error=Stok+hadiah+habis.");
+    if (msg.startsWith("INSUFFICIENT_POINTS:")) {
+      const [, cost, pts] = msg.split(":");
+      redirect(`/rewards?error=Poin+tidak+cukup.+Butuh+${cost}%2C+kamu+punya+${pts}.`);
+    }
+    redirect("/rewards?error=Gagal+menukar+hadiah.+Silakan+coba+lagi.");
+  }
 
   revalidatePath("/rewards");
   revalidatePath("/profile");
@@ -499,22 +582,22 @@ export async function redeemReward(rewardId: string) {
 export async function approveDisposal(disposalId: string) {
   const session = await getSession();
   if (session?.role !== "admin") redirect("/login");
-  if (!db) return;
-
-  const [disposal] = await db.select().from(disposals).where(eq(disposals.id, disposalId)).limit(1);
-  if (!disposal || disposal.status !== "pending") return;
+  if (!db || !uuidSchema.safeParse(disposalId).success) return;
 
   await db.transaction(async (tx) => {
-    // Ubah status setoran menjadi approved
-    await tx.update(disposals)
-      .set({ status: "approved" })
-      .where(eq(disposals.id, disposalId));
+    // Ubah status setoran menjadi approved secara atomik hanya jika masih pending
+    const [approved] = await tx.update(disposals)
+      .set({ status: "approved", updatedAt: new Date() })
+      .where(and(eq(disposals.id, disposalId), eq(disposals.status, "pending")))
+      .returning({ userId: disposals.userId, pointsEarned: disposals.pointsEarned });
+
+    if (!approved) return;
 
     // Jika setoran milik user terdaftar, tambahkan poinnya
-    if (disposal.userId) {
+    if (approved.userId) {
       await tx.update(users)
-        .set({ points: sql`${users.points} + ${disposal.pointsEarned}` })
-        .where(eq(users.id, disposal.userId));
+        .set({ points: sql`${users.points} + ${approved.pointsEarned}`, updatedAt: new Date() })
+        .where(eq(users.id, approved.userId));
     }
   });
 
@@ -528,11 +611,11 @@ export async function approveDisposal(disposalId: string) {
 export async function rejectDisposal(disposalId: string) {
   const session = await getSession();
   if (session?.role !== "admin") redirect("/login");
-  if (!db) return;
+  if (!db || !uuidSchema.safeParse(disposalId).success) return;
 
   await db.update(disposals)
-    .set({ status: "rejected" })
-    .where(eq(disposals.id, disposalId));
+    .set({ status: "rejected", updatedAt: new Date() })
+    .where(and(eq(disposals.id, disposalId), eq(disposals.status, "pending")));
 
   revalidatePath("/admin");
   revalidatePath("/");
@@ -571,7 +654,7 @@ export async function addReward(formData: FormData) {
   const stock = Number(formData.get("stock") ?? 10);
   const category = String(formData.get("category") ?? "voucher");
 
-  if (!title || !provider || !description || !cost) return;
+  if (!title || !provider || !description || !Number.isFinite(cost) || cost <= 0 || !Number.isFinite(stock) || stock < 0) return;
   if (!db) return;
 
   await db.insert(rewards).values({ title, provider, description, cost, stock, category });
@@ -591,7 +674,7 @@ export async function updateReward(id: string, formData: FormData) {
   const stock = Number(formData.get("stock"));
   const category = String(formData.get("category") ?? "voucher");
 
-  if (!title || !provider || !description || !cost) return;
+  if (!title || !provider || !description || !Number.isFinite(cost) || cost <= 0 || !Number.isFinite(stock) || stock < 0) return;
   if (!db) return;
 
   await db.update(rewards)
@@ -681,7 +764,8 @@ export async function deleteGuide(id: string) {
 export async function updateUserPoints(userId: string, newPoints: number) {
   const session = await getSession();
   if (session?.role !== "admin") redirect("/login");
-  if (!db) return;
+  if (!db || !uuidSchema.safeParse(userId).success) return;
+  if (!Number.isInteger(newPoints) || newPoints < 0) return;
 
   await db.update(users)
     .set({ points: newPoints, updatedAt: new Date() })
@@ -737,17 +821,11 @@ export async function createComplaint(formData: FormData) {
     let imageUrl: string | null = null;
 
     if (imageBase64) {
-      // Hitung ukuran gambar dari base64
-      const sizeInBytes = (imageBase64.length * 3) / 4;
-      const maxSize = 2 * 1024 * 1024; // 2 MB
-      if (sizeInBytes > maxSize) {
-        return { ok: false, error: "Ukuran gambar melebihi batas 2 MB." };
-      }
-
-      // Hasilkan nama file acak yang unik di folder virtual complaints/
-      const fileName = `complaints/complaint-${Date.now()}-${Math.random().toString(36).substring(2, 9)}.jpg`;
+      const validated = validateAndDecodeBase64Image(imageBase64, 2 * 1024 * 1024);
+      const uniqueId = crypto.randomBytes(6).toString("hex");
+      const fileName = `complaints/complaint-${Date.now()}-${uniqueId}.${validated.extension}`;
       // Unggah ke Cloudflare R2 / S3 storage
-      imageUrl = await uploadFileToS3(imageBase64, fileName);
+      imageUrl = await uploadFileToS3(imageBase64, fileName, 2 * 1024 * 1024);
     }
 
     await db.insert(complaints).values({
@@ -761,15 +839,16 @@ export async function createComplaint(formData: FormData) {
 
     revalidatePath("/pengaduan");
     return { ok: true };
-  } catch (error: any) {
-    return { ok: false, error: `Gagal mengirim pengaduan: ${error.message || error}` };
+  } catch (error: unknown) {
+    return { ok: false, error: `Gagal mengirim pengaduan: ${error instanceof Error ? error.message : "Kesalahan server"}` };
   }
 }
 
 export async function updateComplaintStatus(complaintId: string, status: string, adminNotes: string) {
   const session = await getSession();
   if (session?.role !== "admin") redirect("/login");
-  if (!db) return;
+  if (!db || !uuidSchema.safeParse(complaintId).success) return;
+  if (!complaintStatusSchema.safeParse(status).success) return;
 
   await db.update(complaints)
     .set({
