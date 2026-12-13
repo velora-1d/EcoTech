@@ -1,31 +1,70 @@
 {
-  "date": "2026-12-13",
-  "timezone": "Asia/Jakarta",
+  "date": "2026-12-14",
   "product": "Velora-EcoTech-SmartWaste",
-  "scope": "unauthenticated local preview only",
-  "http": {
-    "route": "/login",
-    "status": 200
+  "scope": "local main-feature documentation preview",
+  "status": "CAPTURED",
+  "source_commit": "49f03e736c1a3470c55d5e0459c15030e52cf7b3",
+  "browser": "Chromium via Playwright",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
   },
-  "page_errors": [],
-  "assets": {
-    "ui-preview.png": {
-      "width": 1440,
+  "screens": [
+    {
+      "route": "/",
+      "file": "overview.png",
+      "status": 200,
+      "title": "Beranda EcoTech",
+      "width": 1600,
       "height": 1000,
-      "sha256": "a2dc4841fc6551110efeda6e3ed8e72763b2ab470f26288a509ee5d8191e35ea"
+      "sha256": "1bd6377ec0407589b9d4ab620aa66e25ce473e4c101a4d4f6d8bdee8930c18be"
     },
-    "stack-diagram.png": {
-      "width": 2000,
-      "height": 1080,
-      "sha256": "af34904a39a157299b6066aa40b5c01284cc5373c397e56edb0b36152c63c27b"
+    {
+      "route": "/rewards",
+      "file": "feature-main.png",
+      "status": 200,
+      "title": "Hadiah lingkungan demo",
+      "width": 1600,
+      "height": 1000,
+      "sha256": "f0612a1c109c9e5c986a880a51aa86d5f56381adfeb4eeedf9beb43af9f2ce70"
+    },
+    {
+      "route": "/leaderboard",
+      "file": "feature-result.png",
+      "status": 200,
+      "title": "Papan peringkat demo",
+      "width": 1600,
+      "height": 1000,
+      "sha256": "1a04bddc9dc1a65f298ebb7699d43a5c417e68fb9e23e7f16d084e0c16a3caeb"
     }
-  },
-  "checks": [],
-  "source_commit": "33f81987f2b3ebd75b86600e0fa5283ea1f0eeac",
-  "brand_logo": {
-    "path": "docs/assets/velora-logo.jpg",
-    "mime_type": "image/jpeg",
-    "sha256": "6855e36ca08b4fa8c8f6432546a8f82553f4f07e367127943b8b94a638fad6db",
-    "source": "Owner-provided logo 1 velora.jpg; copied unchanged"
+  ],
+  "page_errors": [],
+  "authentication": "public screens",
+  "database": "isolated local sandbox; no production data",
+  "limitations": [
+    "Eight synthetic users/disposals and three demo rewards were provisioned. Concurrent guide initialization now tolerates unique conflicts. TypeScript check: exit 0. Public-page concurrency smoke test used six requests after a server restart against an empty guide table; all six requests returned HTTP 200 and the final guide count was five. AI camera recognition and reward redemption were not tested."
+  ],
+  "qa_status_revalidated": false,
+  "production_integrations_verified": false,
+  "visual_review": "contact-sheet inspection; no screenshot retouching",
+  "previous_preview": {
+    "date": "2026-12-13",
+    "scope": "unauthenticated local preview only",
+    "http": {
+      "route": "/login",
+      "status": 200
+    },
+    "assets": {
+      "ui-preview.png": {
+        "width": 1440,
+        "height": 1000,
+        "sha256": "a2dc4841fc6551110efeda6e3ed8e72763b2ab470f26288a509ee5d8191e35ea"
+      },
+      "stack-diagram.png": {
+        "width": 2000,
+        "height": 1080,
+        "sha256": "af34904a39a157299b6066aa40b5c01284cc5373c397e56edb0b36152c63c27b"
+      }
+    }
   }
 }

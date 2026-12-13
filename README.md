@@ -2,162 +2,140 @@
   <img src="docs/assets/velora-logo.jpg" alt="Velora ID" width="180" />
 </p>
 
+[Bahasa Indonesia](README.md) | [English](README.en.md)
+
 # Velora EcoTech SmartWaste
 
-**Eco Tech** adalah platform manajemen daur ulang sampah pintar berbasis web yang memanfaatkan **Vision AI** untuk memverifikasi dan mengklasifikasikan sampah secara real-time. Masyarakat dapat menyetor sampah terpilah untuk memperoleh poin reward yang dapat ditukarkan dengan hadiah menarik, melaporkan pengaduan lingkungan, serta bersaing di papan peringkat individu dan kewilayahan.
+## Ringkasan
 
-Dikembangkan dan dikemas secara komersial oleh **Velora ID** (*Your Digital Solution Partner*).
+Mendukung pengelolaan sampah, edukasi, dan program hadiah lingkungan.
 
----
+Velora ID, Your Digital Solution Partner. Bandung, Indonesia.
 
-## Preview aplikasi dan stack
+## Fitur
 
-Tampilan `/login` diambil dari aplikasi lokal pada 13 Desember 2026, tanpa login atau data operasional. Integrasi eksternal dan alur setelah login belum diuji pada preview ini.
+- Beranda, panduan, dan informasi layanan
 
-![Preview Velora EcoTech SmartWaste](docs/assets/ui-preview.png)
+- Alur kamera/identifikasi sampah dengan integrasi AI
 
-### Stack diagram
+- Hadiah dan papan peringkat
 
-![Stack Velora EcoTech SmartWaste](docs/assets/stack-diagram.png)
+- Pengaduan dan pengelolaan akun
 
-Diagram menunjukkan dependensi yang dideklarasikan di `package.json`. Garis putus-putus menunjukkan hubungan dependensi, bukan bukti panggilan runtime atau deployment.
+## Tampilan aplikasi
 
-| Komponen | Versi/rentang pada manifest |
+Screenshot berikut berasal dari aplikasi berjalan dengan data demo lokal atau konten contoh bawaan repo. Gambar ini tidak membuktikan integrasi pembayaran, pesan, AI, atau layanan produksi telah diuji.
+
+### Dashboard / beranda
+
+![Velora EcoTech SmartWaste: Dashboard / beranda](docs/assets/overview.png)
+
+### Fitur utama
+
+![Velora EcoTech SmartWaste: Fitur utama](docs/assets/feature-main.png)
+
+### Hasil / pengelolaan data
+
+![Velora EcoTech SmartWaste: Hasil / pengelolaan data](docs/assets/feature-result.png)
+
+[Catatan verifikasi](docs/VERIFICATION.md) · [Sumber aset](docs/ASSET-SOURCES.md)
+
+## Tech stack
+
+![Velora EcoTech SmartWaste: stack](docs/assets/stack-diagram.png)
+
+| Komponen | Versi/rentang manifest |
 |---|---|
-| React | `^19.0.0` |
-| Next.js | `^15.1.4` |
-| Drizzle ORM | `^0.45.2` |
-| Tailwind CSS | `^3.4.17` |
-| TypeScript | `^5.7.2` |
+| `next` | `^15.1.4` |
+| `react` | `^19.0.0` |
+| `typescript` | `^5.7.2` |
+| `tailwindcss` | `^3.4.17` |
+| `drizzle-orm` | `^0.45.2` |
+| `pg` | `^8.13.1` |
 
-Lihat [hasil verifikasi preview](docs/VERIFICATION.md) dan [sumber aset diagram](docs/ASSET-SOURCES.md). Folder paket ini bernama `Velora-EcoTech-SmartWaste`; nama remote GitHub pada panduan clone mengikuti repositori asal.
+## Persyaratan sistem
 
-## Fitur Utama
+Gunakan Node.js dan package manager yang kompatibel dengan package.json serta lockfile. Lingkungan preview lokal memakai Node.js 26.15.0; kegagalan dependency tetap dicatat, bukan dianggap jaminan kompatibilitas.
 
-1. **Pemindaian Kamera AI Cerdas (Vision AI Scanner)**
-   - Deteksi dan klasifikasi sampah otomatis (Organik, Plastik, Kertas, Metal, Kain, atau kategori aktif di database) melalui kamera perangkat.
-   - Filter anti-kecurangan pada prompt AI untuk menolak gambar non-sampah (wajah manusia, hewan, barang utuh, atau bidang kosong).
-   - Validasi format gambar (JPEG/PNG/WebP), batas ukuran, dan skema respons AI di server.
+- Database development/testing terpisah dan penyimpanan lokal; konfigurasi layanan eksternal hanya untuk fitur yang dipakai.
 
-2. **Papan Peringkat Individu (Eco Hero) & Kewilayahan (Eco Region)**
-   - Papan peringkat 10 besar pengguna teraktif dengan penyamaran nama untuk privasi.
-   - Peringkat daerah bertingkat: Provinsi, Kabupaten/Kota, Kecamatan, Desa/Kelurahan, hingga Dusun/RT/RW.
+## Instalasi
 
-3. **Pengaduan Lingkungan Terintegrasi**
-   - Pelaporan tumpukan sampah liar atau pencemaran dilengkapi lokasi dan unggahan foto bukti ke Cloudflare R2 / S3-compatible storage.
-   - Pelacakan status penanganan (`pending`, `investigating`, `resolved`, `rejected`) beserta catatan admin.
+```bash
+npm ci
+cp .env.example .env
+```
 
-4. **Katalog Hadiah & Voucher (Rewards)**
-   - Penukaran poin dengan voucher/barang/bibit pohon secara atomik (transaksi database dengan proteksi stok dan saldo).
-   - Pembuatan kode voucher unik acak (`ECO-XXXXXXXX`) untuk diverifikasi oleh administrator.
+## Environment
 
-5. **Portal Administrator (`/admin` & `/admin/login`)**
-   - Verifikasi setoran sampah, klaim voucher, manajemen panduan & poin kategori sampah, manajemen reward CRUD, moderasi/blokir pengguna, dan tindak lanjut pengaduan.
-   - Laporan eksekutif dengan ekspor ke Excel (`.xls`), Word (`.doc`), dan cetak PDF.
-   - Mode simulasi pengguna ("Lihat Web sebagai User") khusus admin.
+Tinjau seluruh .env.example sebelum menjalankan aplikasi. Jangan simpan kredensial di Git dan gunakan database pengujian khusus. Pengaturan utama mencakup:
 
----
+- `DATABASE_URL`
 
-## Tech Stack (Berdasarkan `package.json`)
+- `SESSION_SECRET`
 
-- **Framework:** Next.js `^15.1.4` (App Router, Server Actions, Standalone Output)
-- **UI & Styling:** React `^19.0.0`, Tailwind CSS `^3.4.17`
-- **Bahasa:** TypeScript `^5.7.2`
-- **Database & ORM:** PostgreSQL (`pg ^8.13.1`) & Drizzle ORM (`drizzle-orm ^0.45.2`, `drizzle-kit ^0.31.10`)
-- **Autentikasi & Sesi:** Custom HMAC-SHA256 signed HTTP-only cookie (`lib/session.ts`) & `crypto.scryptSync` password hashing (`lib/password.ts`)
-- **Validasi:** Zod `^3.24.1`
-- **Object Storage:** `@aws-sdk/client-s3 ^3.1076.0` (Cloudflare R2 / S3-compatible)
-- **Vision AI:** OpenAI-compatible Chat Completions Vision API
+- `NEXT_PUBLIC_APP_URL`
 
----
+- `AI_API_KEY`
 
-## System Requirements
+- `R2_BUCKET_NAME`
 
-- **Node.js:** v20 LTS atau v22+ (diuji pada Node.js v22/v26)
-- **npm:** v10+
-- **Database:** PostgreSQL 14+ (lokal atau Neon / managed PostgreSQL)
-- **Opsional (untuk fitur penuh):**
-  - API Key OpenAI-compatible Vision API (untuk pemindai sampah AI)
-  - Bucket Cloudflare R2 atau S3-compatible storage (untuk unggah foto pengaduan)
+Pengaturan storage, pesan, pembayaran, dan AI opsional tersedia pada template. Aktifkan hanya integrasi yang dibutuhkan deployment.
 
----
+## Setup database
 
-## Instalasi & Konfigurasi Lokal
+Siapkan database kosong yang terpisah. Tinjau migrasi, schema, dan seeder sebelum menjalankannya; buat baseline/backup agar perubahan demo dapat dipulihkan.
 
-1. **Instalasi Dependensi:**
-   ```bash
-   npm ci
-   ```
+```bash
+npm run db:migrate
+```
 
-2. **Konfigurasi Environment Variable:**
-   Salin `.env.example` menjadi `.env` dan isi nilai yang diperlukan:
-   ```bash
-   cp .env.example .env
-   ```
-   Variabel penting:
-   - `DATABASE_URL`: Connection string PostgreSQL.
-   - `SESSION_SECRET`: String acak minimal 32 karakter (wajib di production).
-   - `ADMIN_EMAIL` & `ADMIN_PASSWORD`: Kredensial admin berbasis environment (opsional; jika `ADMIN_PASSWORD` dikosongkan, login env-admin dinonaktifkan dan hanya admin dari database yang berlaku).
-   - `AI_API_KEY`, `AI_API_BASE`, `AI_MODEL`: Konfigurasi Vision AI.
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_REGION`, `R2_ENDPOINT`, `R2_PUBLIC_URL`: Konfigurasi S3/R2 untuk unggah gambar pengaduan.
+Buat pengguna demo melalui alur pendaftaran/seeder/provisioning yang tersedia dan periksa perannya. Jangan memakai data produksi untuk screenshot atau menjalankan reset/fresh seeder pada database produksi berisi data.
 
-3. **Sinkronisasi Schema Database:**
-   ```bash
-   npx drizzle-kit push
-   ```
-   > Catatan: Aplikasi juga otomatis mengisi seed awal `rewards` dan `trash_guides` apabila tabel masih kosong saat halaman diakses.
+## Menjalankan aplikasi
 
-4. **Menjalankan Aplikasi:**
-   - Mode development:
-     ```bash
-     npm run dev
-     ```
-   - Mode production:
-     ```bash
-     npm run build
-     npm run start
-     ```
-   Aplikasi dapat diakses di `http://localhost:3000`.
+```bash
+npm run dev
+```
 
----
+Gunakan alamat lokal yang dicetak server development. Login dengan akun yang dibuat di lingkungan uji untuk membuka halaman yang dilindungi.
 
-## Quality Assurance & Verification
+## Testing dan verifikasi
 
-Perintah verifikasi yang tersedia:
-- **Type-check:** `npx tsc --noEmit`
-- **Lint:** `npx next lint`
-- **Production Build:** `npm run build`
+```bash
+npm run build
+```
 
----
+Perintah di atas adalah pemeriksaan yang tersedia, bukan klaim bahwa semuanya lulus. Gunakan database pengujian terisolasi. Hasil preview aktual, blocker runtime, dan pemeriksaan yang dijalankan pada sesi ini dicatat dalam dokumen verifikasi.
 
-## Deployment Guide
+## Deployment
 
-1. Pastikan seluruh environment variable production (`DATABASE_URL`, `SESSION_SECRET`, `AI_*`, `R2_*`, dan `ADMIN_PASSWORD` jika digunakan) sudah terpasang dengan aman.
-2. Untuk deployment container, tersedia `Dockerfile` multi-stage berbasis `node:22-alpine` dengan `output: "standalone"` di `next.config.ts`.
-3. Jalankan `npx drizzle-kit push` terhadap database production sebelum melayani trafik.
-
----
+Build aplikasi dan gunakan adapter/konfigurasi deployment yang tersedia di repositori. Atur environment pada hosting, lindungi secret, aktifkan HTTPS, serta uji autentikasi, akses data, dan integrasi di staging sebelum produksi.
 
 ## Troubleshooting
 
-- **"Database belum tersambung"**: Periksa `DATABASE_URL` di `.env` dan pastikan server PostgreSQL aktif serta dapat diakses.
-- **"SESSION_SECRET environment variable must be configured"**: Pastikan `SESSION_SECRET` diisi dengan string acak unik di production (bukan nilai placeholder).
-- **"API Key AI belum dikonfigurasi"**: Isi `AI_API_KEY` dengan kunci API Vision yang valid.
-- **"Penyimpanan objek (R2/S3) belum dikonfigurasi"**: Lengkapi seluruh variabel `R2_*` sebelum mengunggah foto pengaduan.
+- Driver database tidak ditemukan: cocokkan ekstensi/driver dengan konfigurasi koneksi dan lingkungan testing.
 
----
+- Tabel/kolom tidak ditemukan: periksa kesesuaian migrasi dengan schema aktif pada database demo kosong.
 
-## Lisensi
+- Login tampil tetapi dashboard gagal: periksa akun, peran, sesi, konfigurasi tenant, dan akses database.
 
-Produk ini didistribusikan di bawah lisensi komersial Velora ID. Lihat [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md) untuk ketentuan penggunaan dan [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) untuk daftar lisensi library pihak ketiga.
+- Gambar atau CSS tidak termuat: periksa build, public/storage, sumber aset, dan konektivitas CDN.
 
----
+## Lisensi dan atribusi
 
-## Dukungan & Kontak Velora ID
+[COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) memuat ketentuan komersial draft dengan status PENDING OWNER APPROVAL. Pertahankan lisensi open-source yang berlaku dan atribusi dalam [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-- **Brand:** Velora ID - *Your Digital Solution Partner*
-- **Website:** [https://ve-lora.my.id](https://ve-lora.my.id)
-- **GitHub:** [velora-1d](https://github.com/velora-1d)
-- **WhatsApp:** 085117776596
-- **Email:** velora648@gmail.com
-- **Domisili:** Bandung, Indonesia
+Nama produk dan logo pihak ketiga tetap milik pemegangnya. Harga komersial dan persetujuan marketing masih tertunda; dokumentasi ini bukan sertifikasi hukum atau keamanan.
+
+## Dukungan
+
+Velora ID, Bandung, Indonesia.
+
+- Website: https://ve-lora.my.id
+
+- GitHub: https://github.com/velora-1d
+
+- WhatsApp: https://wa.me/6285117776596
+
+- Email: velora648@gmail.com
