@@ -16,7 +16,7 @@ async function ensurePublicSeeds() {
     rewardRows.length
       ? Promise.resolve()
       : db.insert(rewards).values(SEED_REWARDS.map((r) => ({ ...r, validUntil: new Date("2027-12-31") }))),
-    guideRows.length ? Promise.resolve() : db.insert(trashGuides).values(SEED_GUIDES),
+    guideRows.length ? Promise.resolve() : db.insert(trashGuides).values(SEED_GUIDES).onConflictDoNothing(),
   ]);
 }
 
