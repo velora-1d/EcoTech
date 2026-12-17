@@ -32,16 +32,19 @@ Eco Tech adalah platform manajemen daur ulang sampah pintar modern berbasis web 
 
 ## 🛠️ Stack Teknologi
 
-* **Frontend & Backend**: Next.js 15+ (App Router)
+* **Frontend & Backend**: Next.js 15 (App Router, Server Actions), React 19, TypeScript
 * **Styling CSS**: Tailwind CSS (Premium Natural Emerald Theme untuk User / Slate Cyber Dark Theme untuk Admin)
 * **Database & ORM**: PostgreSQL (Neon DB) & Drizzle ORM
-* **Autentikasi**: Auth.js v5 (Database Session)
+* **Autentikasi**: Sesi cookie bertanda tangan HMAC-SHA256 (berlaku 7 hari), password di-hash dengan scrypt
 * **Penyimpanan Berkas**: Cloudflare R2 / S3-Compatible Storage
-* **Kecerdasan Buatan**: OpenAI Compatible Vision API (Qwen-VL-Plus / GPT-4o-mini)
+* **Kecerdasan Buatan**: OpenAI Compatible Vision API (model diatur lewat `AI_MODEL`)
+* **Validasi**: Zod
 
 ---
 
 ## 🚀 Instalasi & Konfigurasi Lokal
+
+Prasyarat: Node.js 22 (sama dengan image di `Dockerfile`) dan PostgreSQL.
 
 1. **Clone Repositori**:
    ```bash
@@ -57,24 +60,34 @@ Eco Tech adalah platform manajemen daur ulang sampah pintar modern berbasis web 
 3. **Konfigurasi Environment Variable (`.env`)**:
    Salin file `.env.example` menjadi `.env` dan sesuaikan nilainya:
    ```env
-   # Database Connection
-   DATABASE_URL="postgresql://username:password@host/dbname?sslmode=require"
+   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/ecotech"
+   NEXT_PUBLIC_APP_URL="https://ecotech.santrix.my.id"
 
-   # AI Vision API
-   AI_API_KEY="kunci_api_openai_atau_aliyun_anda"
+   # Ganti dengan string random panjang di production
+   SESSION_SECRET="ganti-ini-dengan-string-random-panjang"
+
+   # Akun admin via env — bekerja TANPA database
+   ADMIN_EMAIL="admin@ecotech.id"
+   ADMIN_PASSWORD="admin123"
+
+   # Konfigurasi OpenAI-Compatible API untuk Pemindai Sampah
+   AI_API_KEY="isi_api_key_anda_di_sini"
    AI_API_BASE="https://api.openai.com/v1"
    AI_MODEL="gpt-4o-mini"
 
-   # Cloudflare R2 Storage (S3-Compatible)
-   R2_ACCOUNT_ID="your_account_id"
-   R2_ACCESS_KEY_ID="your_access_key_id"
-   R2_SECRET_ACCESS_KEY="your_secret_access_key"
-   R2_BUCKET_NAME="your_bucket_name"
+   # STORAGE (Cloudflare R2 / RustFS S3-Compatible)
+   R2_ACCOUNT_ID="isi_account_id_anda"
+   R2_ACCESS_KEY_ID="isi_access_key_id_anda"
+   R2_SECRET_ACCESS_KEY="isi_secret_access_key_anda"
+   R2_BUCKET_NAME="isi_bucket_name_anda"
+   R2_REGION="auto"
+   R2_ENDPOINT="https://storage.santrix.my.id"
+   R2_PUBLIC_URL="https://storage.santrix.my.id"
    ```
 
 4. **Migrasi Database**:
    ```bash
-   npx drizzle-kit push
+   npm run db:push
    ```
 
 5. **Jalankan Aplikasi**:
